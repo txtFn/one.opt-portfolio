@@ -16,10 +16,11 @@ const FILES = [
       <div class="tags"><span class="tag">Calm, fast troubleshooting</span><span class="tag">Clear communication</span><span class="tag">Automation mindset</span><span class="tag">Security-minded</span><span class="tag">Dependable follow-through</span></div>
       <p style="margin-top:18px">Open to IT support, systems and infrastructure roles.</p>
       <a class="btn" href="#" data-open="contact">Get in touch</a><a class="btn ghost" href="#" data-open="work">See my experience</a>` },
+  { id:'resume', name:'resume.pdf', type:'PDF Document', size:'44 KB', icon:'pdf', html:'' },
   { id:'photo', name:'profile.jpg', type:'JPEG Image', size:'54 KB', icon:'img', html:'' },
   { id:'work', name:'work-history.log', type:'Log File', size:'3 KB', icon:'log',
     html:`<h2>Work history</h2><div class="sub">Most recent first</div>
-      <div class="entry"><div class="when">Jul 2023 - Present</div><div><b>Desktop Support Technician, MX2 Technology Inc.</b>
+      <div class="entry"><div class="when">Jul 2023 - Nov 2025</div><div><b>Desktop Support Technician, MX2 Technology Inc.</b>
         <span>Supported users and kept servers, virtual machines and workstations running smoothly.</span>
         <span style="display:block;margin-top:8px">&bull; Assisted customers with computer software and hardware issues<br>&bull; Created and implemented system policies<br>&bull; Wrote automation scripts to save repetitive work<br>&bull; Performed firewall firmware upgrades<br>&bull; Maintained system backups, servers and virtual machines<br>&bull; Created and managed Citrix virtual applications<br>&bull; Coordinated with software support teams and Citrix engineers</span></div></div>
       <div class="entry"><div class="when">Aug 2022 - Sep 2022</div><div><b>Process Engineer Intern, Integrated Micro-electronics Inc.</b>
@@ -52,10 +53,21 @@ const FILES = [
     html:`<h2>Let's work together</h2><div class="sub">Cabuyao City, Philippines &middot; Open to opportunities</div>
       <p>Email is the fastest way to reach me. I reply as quickly as I can.</p>
       <a class="btn" href="mailto:delosreyesjohn191@gmail.com">Email me</a>
+      <a class="btn ghost" href="John-Delos-Reyes-Resume.pdf" download>Download resume</a>
       <a class="btn ghost" href="tel:+639932048317">+63 993 204 8317</a>
       <a class="btn ghost" href="https://www.linkedin.com/in/john-delos-reyes-559174278/" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn ghost" href="https://github.com/txtFn" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn ghost" href="https://www.facebook.com/txtFn" target="_blank" rel="noopener">Facebook</a>` }
+      <a class="btn ghost" href="https://www.facebook.com/txtFn" target="_blank" rel="noopener">Facebook</a>
+      <h3>Send a message</h3>
+      <form class="form" name="contact" method="POST" data-contact>
+        <input type="hidden" name="form-name" value="contact">
+        <p class="hp" aria-hidden="true"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+        <label>Name <input name="name" required autocomplete="name"></label>
+        <label>Email address <input name="email" type="email" required autocomplete="email"></label>
+        <label>Message <textarea name="message" required></textarea></label>
+        <button class="btn" type="submit">Send message</button>
+        <div class="formmsg" role="status" aria-live="polite"></div>
+      </form>` }
 ];
 /* ================================================================== */
 
@@ -66,7 +78,8 @@ const ic = {
   file:c=>`<svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="${c}"/><path d="M14 2v5h5" fill="#0006"/><path d="M8 12h8M8 15h8M8 18h5" stroke="#040e12" stroke-width="1.3" stroke-linecap="round"/></svg>`
 };
 ic.img=`<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="#E7E6DD"/><circle cx="9" cy="10" r="2" fill="#EF6262"/><path d="M4 18l5-5 3 3 3-4 5 6z" fill="#468B97"/></svg>`;
-const fileIcon = f=>f.icon==='img'?ic.img:ic.file(COLORS[f.icon]);
+ic.pdf=`<svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#EF6262"/><path d="M14 2v5h5" fill="#0006"/><text x="12" y="17.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="6.5" font-weight="700" fill="#040e12">PDF</text></svg>`;
+const fileIcon = f=>f.icon==='img'?ic.img:f.icon==='pdf'?ic.pdf:ic.file(COLORS[f.icon]);
 
 /* ---------- window manager ---------- */
 let z=10, wins=[], n=0;
@@ -131,7 +144,15 @@ function render(){
 }
 
 /* ---------- file viewer ---------- */
+const RESUME='John-Delos-Reyes-Resume.pdf';
 function openFile(f){
+  if(f.icon==='pdf'){
+    const pv=document.createElement('div'); pv.className='pdf-view';
+    pv.innerHTML=`<div class="pdf-bar"><a class="btn" href="${RESUME}" download>Download resume</a><a class="btn ghost" href="${RESUME}" target="_blank" rel="noopener">Open in new tab</a></div>
+      <iframe src="${RESUME}#toolbar=0" title="Resume (PDF)"></iframe>
+      <p class="pdf-note">Previews are limited on small screens. Use the buttons above to download or open the resume.</p>`;
+    openWindow({id:'f-'+f.id,title:f.name+' - Reader',icon:fileIcon(f),body:pv,w:760,h:600}); return;
+  }
   if(f.icon==='img'){
     const pv=document.createElement('div'); pv.className='photo-view';
     pv.innerHTML='<img alt="John N. Delos Reyes in graduation attire">'; pv.firstChild.src=PHOTO;
@@ -139,6 +160,18 @@ function openFile(f){
   }
   const body=document.createElement('div'); body.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0';
   body.innerHTML=`<div class="menu"><span>File</span><span>Edit</span><span>View</span></div><article class="doc">${f.html}</article>`;
+  const form=body.querySelector('form[data-contact]');
+  if(form) form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const msg=$('.formmsg',form), btn=$('button',form); msg.className='formmsg'; msg.textContent=''; btn.disabled=true;
+    try{
+      const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});
+      if(!r.ok) throw new Error(r.status);
+      form.reset(); msg.className='formmsg ok'; msg.textContent='Thanks! Your message was sent. I will reply as soon as I can.';
+    }catch(err){
+      msg.className='formmsg err'; msg.textContent='Could not send your message. Please email delosreyesjohn191@gmail.com instead.';
+    }finally{btn.disabled=false}
+  });
   body.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();openFile(FILES.find(x=>x.id===a.dataset.open))});
   openWindow({id:'f-'+f.id,title:f.name+' - Notepad',icon:fileIcon(f),body,w:700,h:520});
 }
@@ -167,6 +200,11 @@ function openExplorer(){
     r.onkeydown=e=>{if(e.key==='Enter')openFile(f)};
     rows.push(r); list.append(r);
   });
+  list.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+    const i=rows.indexOf(document.activeElement); if(i<0)return;
+    e.preventDefault(); rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))].focus();
+  });
   status.textContent=`${FILES.length} items`+(isSmall()?'':' - double-click a file to open it');
   openWindow({id:'explorer',title:'Portfolio - File Explorer',icon:ic.folder,body,w:860,h:500});
 }
@@ -187,7 +225,12 @@ FILES.forEach(f=>startBtn(fileIcon(f),f.name,()=>openFile(f)));
 function toggleStart(v){const open=v??sm.hidden;sm.hidden=!open;sb.setAttribute('aria-expanded',open)}
 sb.onclick=e=>{e.stopPropagation();toggleStart()};
 document.addEventListener('pointerdown',e=>{if(!sm.hidden&&!sm.contains(e.target)&&!sb.contains(e.target))toggleStart(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleStart(false)});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!sm.hidden){toggleStart(false);return}
+  const open=wins.filter(w=>!w.el.classList.contains('min')).sort((a,b)=>b.el.style.zIndex-a.el.style.zIndex)[0];
+  if(open){open.el.remove();wins=wins.filter(x=>x!==open);const next=wins.filter(w=>!w.el.classList.contains('min')).sort((a,b)=>b.el.style.zIndex-a.el.style.zIndex)[0];if(next)focus(next);else render()}
+});
 
 function tick(){const d=new Date();$('#clock').innerHTML=`${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}<span class="d"><br>${d.toLocaleDateString([], {month:'numeric',day:'numeric',year:'numeric'})}</span>`}
 tick();setInterval(tick,30000);
