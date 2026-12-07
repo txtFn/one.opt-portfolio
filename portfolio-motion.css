@@ -1,0 +1,124 @@
+/* One.opt — motion enhancement, loaded AFTER style.css.
+   No layout, palette, analytics or window-manager changes. */
+:root {
+  --opt-motion-fast: 160ms;
+  --opt-motion-normal: 280ms;
+  --opt-motion-enter: 480ms;
+  --opt-motion-ease: cubic-bezier(.22,.75,.24,1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes opt-desktop-in {
+    from { opacity: .3; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes opt-icon-in {
+    from { opacity: .3; transform: translateY(12px) scale(.93); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes opt-window-in {
+    from { opacity: .25; transform: translateY(22px) scale(.955); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes opt-mobile-window-in {
+    from { opacity: .45; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes opt-menu-in {
+    from { opacity: .2; transform: translateY(14px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes opt-content-in {
+    from { opacity: .48; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes opt-taskbar-in {
+    from { opacity: .55; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Entrance sequences do not permanently hide content. */
+  #desktop > .brand { animation: opt-desktop-in 520ms var(--opt-motion-ease) backwards; }
+  #desktop > .hero > small { animation: opt-desktop-in 520ms var(--opt-motion-ease) 40ms backwards; }
+  #desktop > .hero > h1 { animation: opt-desktop-in 620ms var(--opt-motion-ease) 90ms backwards; }
+  #desktop > .hero > p { animation: opt-desktop-in 560ms var(--opt-motion-ease) 160ms backwards; }
+  #desktop > .hero > .btn { animation: opt-desktop-in 500ms var(--opt-motion-ease) 220ms backwards; }
+  #desktop > .hero > .btn.ghost { animation-delay: 270ms; }
+  #icons > .dicon { animation: opt-icon-in 450ms var(--opt-motion-ease) backwards; }
+  #icons > .dicon:nth-child(2) { animation-delay: 75ms; }
+  #icons > .dicon:nth-child(3) { animation-delay: 150ms; }
+  #taskbar { animation: opt-taskbar-in 380ms var(--opt-motion-ease) backwards; }
+
+  /* Existing windows are absolute-positioned and draggable. Never transition
+     their left/top/width/height, or transforms during pointer movement. */
+  .win:not(.min) {
+    animation: opt-window-in 340ms var(--opt-motion-ease);
+    transform-origin: 50% 70%;
+  }
+  #startmenu:not([hidden]) {
+    animation: opt-menu-in 320ms var(--opt-motion-ease);
+    transform-origin: left bottom;
+  }
+  #startitems > button { animation: opt-content-in 260ms var(--opt-motion-ease) backwards; }
+  #startitems > button:nth-child(2) { animation-delay: 35ms; }
+  #startitems > button:nth-child(3) { animation-delay: 70ms; }
+  #startitems > button:nth-child(4) { animation-delay: 105ms; }
+  #startitems > button:nth-child(n+5) { animation-delay: 140ms; }
+  .win .files > .row:not(.head) { animation: opt-content-in 300ms var(--opt-motion-ease) backwards; }
+  .win .files > .row:nth-child(3) { animation-delay: 35ms; }
+  .win .files > .row:nth-child(4) { animation-delay: 70ms; }
+  .win .files > .row:nth-child(5) { animation-delay: 105ms; }
+  .win .files > .row:nth-child(n+6) { animation-delay: 140ms; }
+  .win .doc > h2, .win .doc > .sub { animation: opt-content-in 350ms var(--opt-motion-ease) backwards; }
+  .win .doc > .entry, .win .doc > .tags { animation: opt-content-in 420ms var(--opt-motion-ease) 50ms backwards; }
+  .win .photo-view > img { animation: opt-icon-in 400ms var(--opt-motion-ease); }
+
+  /* Interaction feedback. Preserve the original selection colors. */
+  .dicon, .btn, .start, .task, .wb, .nav, .side button,
+  #startitems > button, .row:not(.head), .tag {
+    transition: background-color var(--opt-motion-fast) ease,
+      color var(--opt-motion-fast) ease, border-color var(--opt-motion-fast) ease,
+      box-shadow var(--opt-motion-normal) ease, opacity var(--opt-motion-fast) ease;
+  }
+  .btn, .dicon svg, .start svg, .task svg, .row:not(.head) svg,
+  #startitems > button svg, .side button svg, .logo .mark {
+    transition: transform var(--opt-motion-normal) var(--opt-motion-ease),
+      box-shadow var(--opt-motion-normal) ease, opacity var(--opt-motion-fast) ease;
+  }
+  .form input, .form textarea {
+    transition: border-color var(--opt-motion-fast) ease, box-shadow var(--opt-motion-fast) ease;
+  }
+  .form input:focus, .form textarea:focus { box-shadow: 0 0 0 4px #f3aa601c; }
+  .btn:active:not(:disabled), .dicon:active svg, .start:active svg,
+  .task:active svg, .row:not(.head):active svg, #startitems > button:active svg,
+  .side button:active svg { transform: scale(.92); }
+  .wb:active, .nav:active, .task:active, .row:not(.head):active { opacity: .76; }
+  .start[aria-expanded=true] svg { transform: rotate(-8deg) scale(1.08); }
+  .task.on { box-shadow: inset 0 -1px 0 var(--light); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dicon:hover svg { transform: translateY(-4px) scale(1.09); }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 18px #0004; opacity: 1; }
+    .btn:active:not(:disabled) { transform: translateY(0) scale(.96); }
+    .start:hover svg, .task:hover svg { transform: scale(1.12); }
+    .row:not(.head):hover svg, #startitems > button:hover svg, .side button:hover svg { transform: translateX(2px) scale(1.08); }
+    .tag:hover { border-color: var(--light); background: #ffffff08; }
+    .logo:hover .mark { transform: rotate(-6deg); }
+    .shot { transition: filter var(--opt-motion-normal) ease, box-shadow var(--opt-motion-normal) ease; }
+    .shot:hover { filter: brightness(1.06); box-shadow: 0 8px 20px #0004; }
+  }
+  @media (max-width:760px) {
+    .win:not(.min) { animation-name: opt-mobile-window-in; animation-duration: 340ms; }
+    #desktop > .hero > h1 { animation-duration: 530ms; }
+    #desktop > .hero > p { animation-duration: 460ms; }
+  }
+}
+
+/* Explicitly disable this layer and the base window animation on request. */
+@media (prefers-reduced-motion: reduce) {
+  #desktop > .brand, #desktop > .hero > *, #icons > .dicon, #taskbar,
+  .win, .win *, #startmenu, #startmenu *, .logo .mark {
+    animation: none !important;
+    transition: none !important;
+  }
+}
