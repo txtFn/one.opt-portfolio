@@ -184,3 +184,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pdf-view iframe{flex:1;width:100%;border:0;background:#fff}
 .pdf-note{display:none;padding:24px;color:var(--muted);font-size:14px;line-height:1.6}
 @media (max-width:760px){.pdf-view iframe{display:none}.pdf-note{display:block}}
+
+.shot{display:block;width:100%;max-width:440px;height:auto;border-radius:10px;border:1px solid var(--line);margin-bottom:12px;background:var(--p-darkest)}
