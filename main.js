@@ -24,7 +24,7 @@ const FILES = [
   { id:'photo', name:'profile.jpg', type:'JPEG Image', size:'54 KB', icon:'img', html:'' },
   { id:'work', name:'work-history.log', type:'Log File', size:'3 KB', icon:'log',
     html:`<h2>Work history</h2><div class="sub">Most recent first</div>
-      <div class="entry"><div class="when">Jul 2023 - Nov 2025</div><div><b>Desktop Support Technician, MX2 Technology Inc.</b>
+      <div class="entry"><div class="when">Jul 2023 - Present</div><div><b>Desktop Support Technician, MX2 Technology Inc.</b>
         <span>Supported users and kept servers, virtual machines and workstations running smoothly.</span>
         <span style="display:block;margin-top:8px">&bull; Supported around 300 users with computer software and hardware issues<br>&bull; Maintained 7 servers and 7 virtual machines, plus system backups<br>&bull; Created and implemented system policies<br>&bull; Wrote automation scripts to save repetitive work<br>&bull; Performed firewall firmware upgrades<br>&bull; Created and managed Citrix virtual applications<br>&bull; Coordinated with software support teams and Citrix engineers</span></div></div>
       <div class="entry"><div class="when">Aug 2022 - Sep 2022</div><div><b>Process Engineer Intern, Integrated Micro-electronics Inc.</b>
