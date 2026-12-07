@@ -77,17 +77,13 @@
 </noscript>
 
 <!-- Lets Netlify detect the contact form (the visible form is built by main.js) -->
-<form name="visit-alert" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
-  <input name="device"><input name="from"><input name="timezone"><input name="language"><input name="time"><input name="bot-field">
-</form>
 <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input name="name"><input name="email"><textarea name="message"></textarea><input name="bot-field">
 </form>
 
-<!-- FREE VISITOR STATS (Cloudflare Web Analytics): create a free site at dash.cloudflare.com > Web Analytics,
-     copy your token, replace YOUR_TOKEN below, then remove the comment markers around the script line.
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "YOUR_TOKEN"}'></script>
--->
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f566390b9e6c4fd4b9fdb560b429b636"}'></script>
+<!-- End Cloudflare Web Analytics -->
 <script src="main.js"></script>
 </body>
 </html>

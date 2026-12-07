@@ -5,15 +5,6 @@ const PHOTO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/6xaJSlACEQAAAAEA
    Leave it empty to use Netlify Forms instead. Get a key at https://web3forms.com */
 const WEB3FORMS_KEY='';
 
-/* VISIT ALERTS (both optional)
-   1) EMAIL: on Netlify this works through Netlify Forms (a hidden form named "visit-alert" in index.html). Add an email
-      notification for that form in the Netlify dashboard. If WEB3FORMS_KEY above is filled in, Web3Forms is used instead.
-      You get one alert per visitor per day, sent only after they stay on the page for about 10 seconds.
-   2) PHONE: pick a long random topic name, subscribe to it in the free ntfy app, and paste it into NTFY_TOPIC.
-   Open your own site once with ?owner at the end of the address (on each of your devices) so your own visits are ignored. */
-const VISIT_EMAIL_ALERTS=true;
-const NTFY_TOPIC='';
-
 /* ================= YOUR CONTENT: edit this section ================= */
 const PROFILE = { name:'John N. Delos Reyes', role:'Desktop Support Technician' };
 
@@ -259,40 +250,3 @@ tick();setInterval(tick,30000);
 
 $('#openhome').onclick=openExplorer; // home screen first; nothing opens until the visitor chooses
 
-/* ---------- visit alerts (optional) ---------- */
-(function(){
-  try{
-    if(/(^|[?&])owner(=|&|$)/.test(location.search)){localStorage.setItem('owner','1');return}
-    if(localStorage.getItem('owner')) return;
-    if(['localhost','127.0.0.1',''].includes(location.hostname)) return;   // ignore local testing
-    if(navigator.webdriver) return;                                       // ignore most bots
-    const device=matchMedia('(pointer:coarse)').matches?'phone/tablet':'computer';
-    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'unknown';
-    let from='direct visit'; try{if(document.referrer) from=new URL(document.referrer).hostname||from}catch(e){}
-    const info='Device: '+device+'\nFrom: '+from+'\nTime zone: '+zone+'\nLanguage: '+(navigator.language||'unknown')+'\nTime (UTC): '+new Date().toISOString().replace('T',' ').slice(0,16);
-
-    // phone alert (ntfy): immediately, once per visit
-    if(NTFY_TOPIC && !sessionStorage.getItem('alerted')){
-      sessionStorage.setItem('alerted','1');
-      fetch('https://ntfy.sh/'+encodeURIComponent(NTFY_TOPIC),{method:'POST',headers:{Title:'New portfolio visitor',Tags:'eyes',Click:location.origin+'/'},body:info,keepalive:true}).catch(()=>{});
-    }
-
-    // email alert: after ~10 seconds on the page, at most once per browser per day
-    if(VISIT_EMAIL_ALERTS && !sessionStorage.getItem('emailed')){
-      const last=+localStorage.getItem('lastVisitEmail')||0;
-      if(Date.now()-last<86400000) return;
-      setTimeout(()=>{
-        if(sessionStorage.getItem('emailed')) return;
-        sessionStorage.setItem('emailed','1'); localStorage.setItem('lastVisitEmail',String(Date.now()));
-        if(WEB3FORMS_KEY){
-          fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},keepalive:true,
-            body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:'New portfolio visitor',from_name:'One.opt visit alert',name:'Visit alert',message:info})}).catch(()=>{});
-        }else{
-          // Netlify Forms (the hidden "visit-alert" form in index.html lets Netlify detect it)
-          fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},keepalive:true,
-            body:new URLSearchParams({'form-name':'visit-alert','bot-field':'',device,from,timezone:zone,language:navigator.language||'unknown',time:new Date().toISOString().replace('T',' ').slice(0,16)+' UTC'}).toString()}).catch(()=>{});
-        }
-      },10000);
-    }
-  }catch(e){}
-})();
