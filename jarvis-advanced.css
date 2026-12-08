@@ -1,0 +1,102 @@
+/* One.opt V2.5 + V2.6 — additive HUD enhancement layer, loaded last. */
+:root {
+  --jx-glow-pct:20%; --jx-glow-radius:6px; --jx-glow-large:22px;
+  --hud-haze:color-mix(in srgb,var(--fu-detail) var(--jx-glow-pct),transparent);
+  --jx-glow:color-mix(in srgb,var(--hud-ice) var(--jx-glow-pct),transparent);
+}
+.fu-wall .signal,.fu-wall .segment {filter:drop-shadow(0 0 var(--jx-glow-radius) var(--jx-glow));}
+.fu-top,#taskbar {box-shadow:0 0 var(--jx-glow-large) var(--hud-haze),inset 0 1px var(--hud-haze);}
+#taskbar::before {box-shadow:0 0 var(--jx-glow-radius) var(--jx-glow);}
+#desktop>.hero {box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--hud-haze),0 0 var(--jx-glow-large) var(--hud-haze);}
+.hero h1 {text-shadow:0 0 var(--jx-glow-large) var(--hud-haze);}
+.btn:not(.ghost),.hero .btn:not(.ghost) {box-shadow:0 0 var(--jx-glow-large) color-mix(in srgb,var(--light) var(--jx-glow-pct),transparent);}
+.fu-widget,.win,.fu-control:hover {box-shadow:0 0 var(--jx-glow-large) var(--hud-haze),0 16px 44px #0006;}
+.win.jx-active:not(.max) {border-color:var(--hud-ice);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--hud-haze),0 0 var(--jx-glow-large) var(--hud-haze),0 18px 52px #0009;}
+.win.jx-active>.titlebar {box-shadow:inset 0 -1px var(--hud-ice);}
+.win.max {box-shadow:none;}
+:root[data-jx-widgets=off] .fu-widget {display:none;}
+@media(min-width:1101px) and (min-height:711px){:root[data-jx-widgets=off] #desktop>.hero {right:28px;max-width:760px;}}
+.hud-info .jx-widget-label {margin-top:5px;}
+.hud-info .jx-dashboard-launch {margin-top:4px;font-size:10px;padding:6px;min-height:32px;}
+.fu-widget {max-height:calc(100% - 100px);overflow:auto;scrollbar-width:thin;}
+.jx-dashboard {flex:1;min-height:0;overflow:auto;padding:clamp(14px,3vw,24px);background:var(--hud-panel);font:13px/1.5 var(--mono);color:var(--text);}
+.jx-dashboard h2 {font-size:clamp(20px,3vw,28px);margin:0 0 6px;letter-spacing:-.03em;}
+.jx-dashboard>p {font:13px/1.5 var(--sans);color:var(--muted);margin:0 0 14px;}
+.jx-clock-card {display:grid;gap:3px;padding:14px;border:1px solid var(--hud-line);background:var(--bg);}
+.jx-clock-card>span:first-child,.jx-metrics span {color:var(--hud-ice);font-size:10px;letter-spacing:.09em;}
+.jx-clock-card strong {font:600 clamp(25px,5vw,42px)/1.2 var(--mono);font-variant-numeric:tabular-nums;}
+.jx-date {color:var(--muted);font-size:12px;}
+.jx-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;}
+.jx-metrics>div {padding:10px;background:var(--surface);border:1px solid var(--hud-line);display:grid;gap:4px;min-width:0;}
+.jx-metrics strong {font-size:12px;overflow-wrap:anywhere;}
+.jx-calendar-host {padding:10px;border:1px solid var(--hud-line);background:var(--bg);}
+.jx-calendar {width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font:12px/1.3 var(--mono);}
+.jx-calendar caption {color:var(--hud-ice);padding:4px 0 10px;font-weight:600;text-align:left;}
+.jx-calendar th {font-weight:400;color:var(--muted);font-size:10px;}
+.jx-calendar td,.jx-calendar th {padding:5px 1px;height:26px;}
+.jx-calendar .jx-today {background:var(--light);color:var(--ink);font-weight:700;}
+.jx-dashboard h3 {font-size:12px;color:var(--hud-ice);margin:14px 0 7px;}
+.jx-links,.jx-setting-actions {display:flex;gap:7px;flex-wrap:wrap;}
+.fu-settings .jx-settings {display:grid;gap:12px;}
+.jx-slider-label {justify-content:space-between;}
+.jx-value {color:var(--light);font:600 13px var(--mono);font-variant-numeric:tabular-nums;}
+.jx-settings input[type=range] {width:100%;accent-color:var(--light);margin:0;}
+.jx-settings select {min-width:0;width:100%;color:var(--text);background:var(--bg);border:1px solid var(--hud-line);padding:9px;font:12px/1.4 var(--mono);}
+.jx-effective,.jx-status {color:var(--muted);font:12px/1.5 var(--sans);}
+.jx-status:empty {display:none;}
+/* One-shot scan is decorative and never intercepts input. */
+@media(prefers-reduced-motion:no-preference){
+  :root[data-jx-effects=full][data-fu-motion=on] .win.jx-arriving::after {content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(0deg,transparent 0%,var(--hud-haze) 48%,var(--hud-ice) 50%,transparent 52%);background-size:100% 36%;background-repeat:no-repeat;animation:jx-scan 420ms ease-out both;}
+  @keyframes jx-scan {0%{background-position:0 -60%;opacity:.45}100%{background-position:0 165%;opacity:0}}
+  @media(hover:hover) and (pointer:fine){
+    .dicon:hover,.fu-pins .fu-control:hover,.task:hover,.jx-links button:hover {box-shadow:inset 0 0 var(--jx-glow-radius) var(--hud-haze),0 0 var(--jx-glow-radius) var(--jx-glow);}
+    .row:not(.head):not(.sel):hover {box-shadow:inset 2px 0 var(--hud-ice),inset 0 0 var(--jx-glow-radius) var(--hud-haze);}
+  }
+}
+.win.jx-closing {pointer-events:none;}
+@media(pointer:fine){
+  :root[data-jx-cursor=on] #desktop,:root[data-jx-cursor=on] #taskbar,:root[data-jx-cursor=on] #startmenu {cursor:var(--jx-cursor-arrow);}
+  :root[data-jx-cursor=on] :is(#desktop,#taskbar,#startmenu) :is(button:not(:disabled),a[href],select,input[type=checkbox],input[type=range]) {cursor:var(--jx-cursor-hand);}
+  :root[data-jx-cursor=on] :is(input:not([type=checkbox]):not([type=range]),textarea,[contenteditable=true]) {cursor:text;}
+}
+/* Low effects never changes selected palette, wallpaper choice or boot/audio settings. */
+:root[data-jx-effects=low] .hud-spin,:root[data-jx-effects=low] .hud-counterspin {animation:none!important;}
+:root[data-jx-effects=low] .fu-wall .signal,:root[data-jx-effects=low] .fu-wall .segment,:root[data-jx-effects=low] .dicon svg {filter:none;}
+:root[data-jx-effects=low] :is(.fu-top,#taskbar,.fu-widget,.win,.hero,.fu-control,.btn,.dicon,.task) {box-shadow:none!important;}
+:root[data-jx-effects=low] .hero h1 {text-shadow:none;}
+:root[data-jx-effects=low] #taskbar::before {box-shadow:none;}
+@media(max-width:760px){.win,.win.jx-active:not(.max){border:0;box-shadow:none;}.jx-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.jx-metrics>div:last-child{grid-column:1/-1;}}
+@media(max-width:340px){.jx-metrics{grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce){.win.jx-arriving::after{display:none;}}
+
+/* V2.7 — compact taskbar flyouts. */
+.jtray-pop[hidden]{display:none!important}
+.jtray-pop{position:fixed;z-index:80;right:12px;bottom:calc(var(--bar) + 7px + env(safe-area-inset-bottom,0px));width:min(354px,calc(100vw - 24px));max-height:calc(100dvh - var(--bar) - 24px - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;background:var(--hud-panel);color:var(--text);border:1px solid var(--hud-line);box-shadow:0 0 var(--jx-glow-large) var(--hud-haze),0 16px 42px #0009;font:12px/1.45 var(--mono);scrollbar-width:thin}
+.jtray-head{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:1;background:var(--hud-chrome);border-bottom:1px solid var(--hud-line);padding:7px 10px;color:var(--hud-ice);min-height:42px}
+.jtray-head strong{flex:1;font-size:12px}.jtray-dismiss{font-size:21px;line-height:1;width:32px;height:30px;border:1px solid var(--line);flex:none}.jtray-dismiss:hover{background:var(--surface-2)}.jtray-body{padding:12px}.jtray-note{color:var(--muted);font-size:11px;margin:9px 0;line-height:1.45}.ja-save{color:var(--muted);font-size:11px}.ja-save:empty{display:none}
+#taskbar .ja-tray-button{width:38px;min-width:38px;height:36px;padding:6px;flex:none;background:transparent;box-shadow:none;border-color:transparent}#taskbar .ja-tray-button:hover,#taskbar .ja-tray-button[aria-expanded=true]{border-color:var(--hud-line);background:var(--surface-2)}.ja-volume-symbol{display:flex}.ja-volume-symbol svg,.ja-volume-row svg{width:22px;height:22px;flex:none}.ja-mute-mark{display:none}.ja-muted .ja-mute-mark{display:block}.ja-muted .ja-waves{display:none}
+#taskbar #clock{display:block;flex:none;min-width:82px;text-align:right;white-space:nowrap;padding:3px 8px;border:1px solid transparent;border-left-color:var(--line);border-radius:2px;line-height:1.25;font-size:11px}#taskbar #clock:hover,#taskbar #clock[aria-expanded=true]{border-color:var(--hud-line);background:var(--surface-2)}#taskbar #clock .d{display:inline!important}
+.ja-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ja-tiles label{display:flex;gap:7px;align-items:center;min-height:49px;padding:8px;border:1px solid var(--hud-line);background:var(--surface);cursor:pointer;font-size:11px}.ja-tiles label:has(input:checked){background:var(--surface-2);border-color:var(--hud-ice)}.ja-tiles input{accent-color:var(--light);flex:none}.ja-volume-row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;margin-top:14px}.ja-volume-row input{grid-column:1/-1;width:100%;accent-color:var(--light);margin:5px 0}.ja-volume-row output{color:var(--light)}.jtray-pop .fu-control{font-size:11px;min-height:34px;padding:7px 9px}.jtray-pop button:disabled{opacity:.45;cursor:not-allowed}.ja-mic-pop .ja-response{margin-top:10px;overflow-wrap:anywhere;color:var(--text)}.ja-heard{margin-top:5px;color:var(--light);overflow-wrap:anywhere}.ja-mic-pop .ja-indicator{font-size:9px;letter-spacing:.03em;white-space:nowrap}.ja-mic-pop .ja-visual{justify-content:center;min-height:56px}.ja-mic-pop .ja-terminal{width:100%}.jx-clock-pop .jx-dashboard{padding:10px;overflow:visible}.jx-clock-pop .jx-clock-card{padding:9px}.jx-clock-pop .jx-clock-card strong{font-size:28px}.jx-clock-pop .jx-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.jx-clock-pop .jx-metrics>div{grid-column:auto;padding:6px}.jx-clock-pop .jx-metrics span{font-size:9px;letter-spacing:0}.jx-clock-pop .jx-metrics strong{font-size:10px}.jx-clock-pop .jx-calendar-host{padding:7px}.jx-clock-pop .jx-calendar td,.jx-clock-pop .jx-calendar th{height:23px;padding:3px 1px}.jx-clock-pop .jx-links{margin-top:8px}
+@media(max-width:760px){#taskbar #clock{font-size:10px;min-width:70px;padding:2px 5px}#taskbar .ja-tray-button{width:34px;min-width:34px;padding:5px}.fu-top .ja-launch{display:inline-flex;min-width:32px;width:32px;padding:5px}.fu-top{gap:4px}.fu-top .jc-launch,.fu-top .fu-open-settings{width:32px;min-width:32px;padding:5px}.jtray-pop{right:7px;width:min(354px,calc(100vw - 14px))}.jtray-pop .fu-control{min-height:40px}.jtray-pop .jtray-dismiss{height:36px;width:36px}}
+@media(pointer:fine){:root[data-jx-cursor=on] .jtray-pop{cursor:var(--jx-cursor-arrow)}:root[data-jx-cursor=on] .jtray-pop :is(button:not(:disabled),label,input){cursor:var(--jx-cursor-hand)}}
+:root[data-jx-effects=low] .jtray-pop{box-shadow:none}:root[data-jx-effects=low] .ja-bars i{animation:none!important}
+
+/* V2.7.1 — unified audio and visual quick controls. */
+#ja-quick-panel{width:min(388px,calc(100vw - 24px))}
+#ja-quick-panel .jtray-body{display:grid;gap:10px}
+#ja-quick-panel .ja-volume-row{margin-top:2px}
+#ja-quick-panel .jtray-note{margin:0}
+.jx-quick-heading{font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hud-ice);margin:0}
+.jx-audio-more{border:1px solid var(--line);padding:8px;color:var(--text)}
+.jx-audio-more summary{cursor:pointer;color:var(--muted);font-size:11px;line-height:1.5}
+.jx-audio-more[open] .ja-actions{margin-top:8px}
+#ja-quick-panel .jx-settings{display:grid;gap:9px;border:1px solid var(--hud-line);min-width:0;margin:0;padding:10px}
+#ja-quick-panel .jx-settings legend{padding:0 6px;font:600 11px var(--mono);color:var(--hud-ice)}
+.jx-quick-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.jx-quick-tiles label{display:flex;align-items:center;gap:6px;min-height:40px;padding:7px;border:1px solid var(--line);background:var(--surface);font-size:11px;cursor:pointer}
+.jx-quick-tiles label:has(input:checked){border-color:var(--hud-ice);background:var(--surface-2)}
+.jx-quick-tiles input{accent-color:var(--light);flex:none}
+#ja-quick-panel .jx-slider-label{display:flex;align-items:center;justify-content:space-between}
+#ja-quick-panel .jx-effective{margin:0;font-size:11px}
+#ja-quick-panel .jx-reset{justify-self:start}
+@media(max-width:760px){#ja-quick-panel{width:min(388px,calc(100vw - 14px))}.jx-quick-tiles label{min-height:44px}}
