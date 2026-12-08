@@ -1,4 +1,4 @@
-/* One.opt V2.4.2 — default interface effects and first-visit startup chime. Load after jarvis-command.js. */
+/* One.opt V2.7 — compact microphone + Quick Settings. Preserves V2.4.2 audio. */
 (() => {
   'use strict';
   const desktop = document.getElementById('desktop'), items = document.getElementById('startitems'), menu = document.getElementById('startmenu');
@@ -13,10 +13,10 @@
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let audio, lastTone=0, currentSpeech=null, activeRecognition=null;
-  const shown = el => !!el?.isConnected && !el.closest('.win.min') && !document.hidden;
+  const shown = el => !!el?.isConnected && !el.closest('[hidden], .win.min') && !document.hidden;
   function stopSpeech(){ if(canSpeak && currentSpeech){ currentSpeech=null; window.speechSynthesis.cancel(); } }
   function save(){if(!prefs.effects||prefs.volume===0)startupPending=false;let ok=true;try{localStorage.setItem(key,JSON.stringify(prefs));}catch{ok=false;} sync();document.querySelectorAll('.ja-save').forEach(el=>el.textContent=ok?'Audio preferences saved.':'Applied for this page only.');}
-  function sync(){document.querySelectorAll('.ja-effects').forEach(e=>e.checked=prefs.effects);document.querySelectorAll('.ja-speech').forEach(e=>e.checked=prefs.speech);document.querySelectorAll('.ja-volume').forEach(e=>e.value=prefs.volume);document.querySelectorAll('.ja-volume-label').forEach(e=>e.textContent=prefs.volume+'%');}
+  function sync(){document.querySelectorAll('.ja-effects').forEach(e=>e.checked=prefs.effects);document.querySelectorAll('.ja-speech').forEach(e=>e.checked=prefs.speech);document.querySelectorAll('.ja-volume').forEach(e=>e.value=prefs.volume);document.querySelectorAll('.ja-volume-label').forEach(e=>e.textContent=prefs.volume+'%'); const toggle=document.getElementById('ja-quick-toggle'); if(toggle){const muted=!prefs.effects||prefs.volume===0;toggle.classList.toggle('ja-muted',muted);toggle.title='Quick Settings — '+(muted?'interface sounds muted':prefs.volume+'% volume');toggle.querySelector('.ja-volume-symbol')?.classList.toggle('ja-muted',muted);toggle.setAttribute('aria-label',toggle.title);}}
   function unlock(){
     if(!Audio||!prefs.effects||prefs.volume===0||document.hidden)return Promise.resolve(false);
     try{audio ||= new Audio();if(audio.state==='running')return Promise.resolve(true);return audio.resume().then(()=>audio.state==='running',()=>false);}catch{return Promise.resolve(false);}
@@ -47,7 +47,7 @@
     if(!e.isTrusted)return;
     const b=e.target.closest('button,a.btn');
     if(b?.closest('.jc-boot') && b.matches('.jc-skip')){startupPending=false;return;}
-    if(b?.closest('.ja-app'))return; // never play over microphone activation or audio settings
+    if(b?.closest('.ja-pop, [data-ja-launch], #ja-quick-toggle'))return; // never play over microphone activation or audio settings
     if(!prefs.effects||prefs.volume===0){startupPending=false;return;}
     const kind=b?.matches('.wb.x,.wb.mn')?'close':b?.matches('.dicon,.task,.fu-pins button')?'open':'click';
     const shouldTone=!!b&&!b.disabled&&!b.closest('.jc-boot');
@@ -81,61 +81,75 @@
   function cancelMic(message='Listening stopped.'){
     const a=activeRecognition;if(!a)return;activeRecognition=null;clearTimeout(a.timer);try{a.rec?.abort();}catch{}a.finish(message);
   }
-  function openAssistant(){
-    const body=document.createElement('article');body.className='ja-app';body.innerHTML=`<header class="ja-head"><span>ONE.OPT // VOICE INTERFACE</span><span class="ja-indicator">READY</span></header><div class="ja-content"><div class="ja-visual" aria-hidden="true">${micIcon}<div class="ja-bars">${'<i></i>'.repeat(9)}</div></div><h2>Voice assistant</h2><p>Navigate this portfolio with a short spoken or typed command.</p><div class="ja-actions"><button type="button" class="fu-control ja-listen">${micIcon}<span>Start listening</span></button><button type="button" class="fu-control ja-stop" disabled>Stop listening</button><button type="button" class="fu-control ja-silence">Stop voice</button></div><p class="ja-privacy">Microphone access starts only when you select Start listening. Your browser may send speech to its recognition service. One.opt does not store recordings or transcripts. Use typed commands if you prefer not to share audio.</p><form class="ja-form"><label for="ja-query">Type a command</label><div><input id="ja-query" maxlength="160" autocomplete="off" placeholder="Open projects"><button type="submit" class="fu-control">Run</button></div></form><div class="ja-examples"><button type="button" class="fu-control" data-ja-example="help">Help</button><button type="button" class="fu-control" data-ja-example="open projects">Projects</button><button type="button" class="fu-control" data-ja-example="show technical skills">Skills</button><button type="button" class="fu-control" data-ja-example="change theme to Deep Emerald">Deep Emerald</button></div><div class="ja-transcript" aria-live="polite"><span>Command</span><p class="ja-heard">—</p><span>Response</span><p class="ja-response">Ready. Select a shortcut or type a command.</p></div><fieldset><legend>Audio preferences</legend><label><input type="checkbox" class="ja-speech"> Spoken responses</label><label><input type="checkbox" class="ja-effects"> Interface sound effects</label><label>Volume <output class="ja-volume-label"></output><input class="ja-volume" type="range" min="0" max="100" step="5" aria-label="Audio volume"></label><div class="ja-actions"><button type="button" class="fu-control ja-welcome">Play welcome</button><button type="button" class="fu-control ja-test">Test sound</button><button type="button" class="fu-control ja-reset">Reset audio</button></div><p class="ja-save" role="status"></p></fieldset></div>`;
-    const listen=body.querySelector('.ja-listen'),stop=body.querySelector('.ja-stop'),indicator=body.querySelector('.ja-indicator'),response=body.querySelector('.ja-response'),heard=body.querySelector('.ja-heard');
-    function finish(message){body.classList.remove('ja-listening');listen.disabled=!Recognition||!window.isSecureContext;stop.disabled=true;indicator.textContent='READY';if(message)response.textContent=message;}
-    function execute(raw){cancelMic();const value=raw.trim().slice(0,160);if(!value)return;heard.textContent=value;let answer;try{answer=route(value);}catch{answer='Unable to open that portfolio item.';}response.textContent=answer;tone('open');say(answer,body);}
-    if(!Recognition||!window.isSecureContext){listen.disabled=true;response.textContent='Speech recognition is unavailable here. Typed commands and supported audio controls still work.';}
-    listen.addEventListener('click',async ()=>{
-      if(!Recognition||!window.isSecureContext||activeRecognition)return;
-      stopSpeech();unlock();
-      if(!navigator.mediaDevices?.getUserMedia){finish('Microphone access is unavailable in this browser. Try Chrome over localhost or HTTPS.');return;}
-      const a={rec:null,owner:body,finish,timer:null};activeRecognition=a;
-      listen.disabled=true;stop.disabled=false;indicator.textContent='REQUESTING';
-      response.textContent='Checking microphone access. Allow access if the browser asks.';
-      a.timer=setTimeout(()=>{if(activeRecognition===a)cancelMic('Microphone request timed out. Check site permissions and try again.');},30000);
-      try{
-        const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-        // Permission/device preflight only. Never record, retain or upload the stream.
-        stream.getTracks().forEach(track=>track.stop());
-      }catch(err){
-        if(activeRecognition!==a)return;
-        const msg={NotAllowedError:'Microphone access denied or blocked. Check browser site permissions and Windows microphone privacy settings.',NotFoundError:'No microphone found. Connect or select a working microphone.',NotReadableError:'Microphone cannot be opened. Check your input device or other applications.',AbortError:'Microphone access was interrupted. Try again.',SecurityError:'Microphone access is blocked by the browser or site policy.'}[err?.name]||'Microphone check failed.';
-        cancelMic(msg+' ['+(err?.name||'unknown')+']');return;
-      }
-      if(activeRecognition!==a)return;
-      if(!shown(body)){cancelMic();return;}
-      clearTimeout(a.timer);
-      let rec;try{rec=new Recognition();a.rec=rec;}catch{cancelMic('Microphone access passed, but speech recognition could not initialize. Try Chrome.');return;}
-      rec.lang='en-US';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
-      indicator.textContent='CONNECTING';response.textContent='Microphone access passed. Connecting to browser speech recognition…';
-      rec.onstart=()=>{if(activeRecognition!==a)return;indicator.textContent='CONNECTING';response.textContent='Speech recognition started. Waiting for audio capture…';};
-      rec.onaudiostart=()=>{if(activeRecognition!==a)return;body.classList.add('ja-listening');indicator.textContent='LISTENING';response.textContent='Listening. Say a short command, such as Open projects.';};
-      rec.onspeechstart=()=>{if(activeRecognition!==a)return;indicator.textContent='SPEECH DETECTED';response.textContent='Speech detected. Recognizing your command…';};
-      rec.onaudioend=()=>{if(activeRecognition!==a)return;body.classList.remove('ja-listening');indicator.textContent='PROCESSING';};
-      rec.onresult=e=>{if(activeRecognition!==a)return;const phrase=e.results?.[e.resultIndex||0]?.[0]?.transcript;activeRecognition=null;clearTimeout(a.timer);try{rec.abort();}catch{}finish();if(phrase)execute(phrase);else finish('No command detected. Try again.');};
-      rec.onerror=e=>{if(activeRecognition!==a)return;const m={'not-allowed':'Microphone check passed, but speech recognition permission was denied. Try Chrome and check site permissions.','service-not-allowed':'Microphone works, but the browser speech service is blocked or unavailable. Try Chrome.','audio-capture':'Speech recognition could not capture audio. Check your default microphone.','no-speech':'No speech detected. Check input volume and try again.','network':'Microphone access passed, but the browser speech service could not connect. Try Chrome and check your connection.','aborted':'Speech recognition was interrupted.','language-not-supported':'Speech recognition language is unsupported.'}[e.error]||'Speech recognition failed.';cancelMic(m+' ['+(e.error||'unknown')+'] Typed commands remain available.');};
-      rec.onend=()=>{if(activeRecognition===a){activeRecognition=null;clearTimeout(a.timer);finish('Speech recognition ended without a command. Check microphone input or try Chrome.');}};
-      a.timer=setTimeout(()=>{if(activeRecognition===a)cancelMic('Speech recognition timed out after microphone access passed. Try Chrome or typed commands.');},20000);
-      try{rec.start();}catch(err){cancelMic('Microphone access passed, but speech recognition could not start. ['+(err?.name||'unknown')+'] Try again or use Chrome.');}
-    });
-    stop.addEventListener('click',()=>cancelMic());body.querySelector('.ja-silence').addEventListener('click',stopSpeech);
-    body.querySelector('form').addEventListener('submit',e=>{e.preventDefault();unlock();execute(body.querySelector('#ja-query').value);});
-    body.querySelectorAll('[data-ja-example]').forEach(b=>b.addEventListener('click',()=>{unlock();execute(b.dataset.jaExample);}));
-    const effect=body.querySelector('.ja-effects'),speech=body.querySelector('.ja-speech');effect.disabled=!Audio;speech.disabled=!canSpeak;
-    effect.addEventListener('change',()=>{prefs.effects=effect.checked;save();if(prefs.effects){unlock();if(audio)audio.resume().then(()=>tone('ready',true)).catch(()=>{});}});
-    speech.addEventListener('change',()=>{prefs.speech=speech.checked;if(!prefs.speech)stopSpeech();save();});
-    body.querySelector('.ja-volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);if(!prefs.volume)stopSpeech();save();});
-    body.querySelector('.ja-welcome').addEventListener('click',()=>{if(!prefs.speech||!canSpeak){response.textContent='Enable spoken responses to play the welcome.';return;}cancelMic();const message='Welcome to One.opt. Explore my projects, skills and experience, or ask me to open personalization.';response.textContent=message;say(message,body);});
-    body.querySelector('.ja-test').addEventListener('click',()=>{if(!Audio||!prefs.effects){response.textContent='Enable interface sound effects to test.';return;}unlock();audio?.resume().then(()=>tone('ready',true)).catch(()=>{});});
-    body.querySelector('.ja-reset').addEventListener('click',()=>{cancelMic();stopSpeech();prefs={...defaults};save();response.textContent='Audio defaults restored.';});
-    const w=openWindow({id:'ja-assistant',title:'One.opt - Voice & Audio',icon:micIcon,body,w:660,h:650});sync();w?.el?.querySelector('.ja-form input')?.focus({preventScroll:true});
+  // Compact overlays are independent of the portfolio window manager.
+  const speaker='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><g class="ja-waves"><path d="M15 9q3 3 0 6m3-9q6 6 0 12"/></g><path class="ja-mute-mark" d="m16 9 5 6m0-6-5 6"/></svg>';
+  const clock=document.getElementById('clock');
+  const quickToggle=document.createElement('button');quickToggle.type='button';quickToggle.id='ja-quick-toggle';quickToggle.className='fu-control ja-tray-button';quickToggle.setAttribute('aria-controls','ja-quick-panel');quickToggle.setAttribute('aria-expanded','false');quickToggle.innerHTML='<span class="ja-volume-symbol">'+speaker+'</span>';
+  clock.before(quickToggle);
+  const quick=document.createElement('section');quick.id='ja-quick-panel';quick.className='ja-pop jtray-pop';quick.hidden=true;quick.setAttribute('aria-label','Quick Settings');
+  quick.innerHTML=`<header class="jtray-head"><strong>Quick Settings</strong><button type="button" class="jtray-dismiss" aria-label="Close Quick Settings">×</button></header><div class="jtray-body"><div class="ja-tiles"><label><input class="ja-effects" type="checkbox"><span>Interface sounds</span></label><label><input class="ja-speech" type="checkbox"><span>Spoken responses</span></label></div><label class="ja-volume-row">${speaker}<span>Volume</span><output class="ja-volume-label"></output><input class="ja-volume" type="range" min="0" max="100" step="5" aria-label="Website audio volume"></label><p class="jtray-note">Controls One.opt audio only, not your device volume.</p><div class="ja-actions"><button type="button" class="fu-control ja-test">Test sound</button><button type="button" class="fu-control ja-welcome">Play welcome</button><button type="button" class="fu-control ja-silence">Stop voice</button><button type="button" class="fu-control ja-reset">Reset audio</button></div><p class="ja-save" role="status"></p></div>`;
+  document.body.append(quick);
+  const mic=document.createElement('section');mic.id='ja-mic-panel';mic.className='ja-pop jtray-pop ja-mic-pop';mic.hidden=true;mic.setAttribute('aria-label','Voice listening');
+  mic.innerHTML=`<header class="jtray-head"><strong>Voice command</strong><span class="ja-indicator" role="status">READY</span><button type="button" class="jtray-dismiss" aria-label="Close voice listening">×</button></header><div class="jtray-body"><div class="ja-visual" aria-hidden="true">${micIcon}<div class="ja-bars">${'<i></i>'.repeat(7)}</div></div><p class="ja-response" role="status">Say “Open projects”.</p><p class="ja-heard" hidden></p><p class="jtray-note">Your browser may send speech to its recognition service. One.opt does not store recordings or transcripts.</p><div class="ja-actions"><button type="button" class="fu-control ja-retry">Listen again</button><button type="button" class="fu-control ja-stop" disabled>Stop listening</button></div><button type="button" class="fu-control ja-terminal">Open Command Terminal</button></div>`;
+  document.body.append(mic);
+  const indicator=mic.querySelector('.ja-indicator'),response=mic.querySelector('.ja-response'),heard=mic.querySelector('.ja-heard'),retry=mic.querySelector('.ja-retry'),stop=mic.querySelector('.ja-stop');
+  function micState(state,message){indicator.textContent=state;response.textContent=message;mic.classList.toggle('ja-listening',state==='LISTENING'||state==='SPEECH DETECTED');retry.disabled=!!activeRecognition||!Recognition||!window.isSecureContext;stop.disabled=!activeRecognition;}
+  function finish(message){micState('READY',message||'Ready.');}
+  function setLaunchExpanded(value){document.querySelectorAll('[data-ja-launch]').forEach(b=>b.setAttribute('aria-expanded',String(value)));}
+  let micTrigger=null, quickTrigger=null;
+  function closeMic(restore=false){cancelMic();stopSpeech();mic.hidden=true;setLaunchExpanded(false);if(restore&&micTrigger?.isConnected)micTrigger.focus({preventScroll:true});}
+  function closeQuick(restore=false){if(currentSpeech?.owner===quick)stopSpeech();quick.hidden=true;quickToggle.setAttribute('aria-expanded','false');if(restore)(quickTrigger||quickToggle).focus({preventScroll:true});}
+  function announceOpen(panel){document.dispatchEvent(new CustomEvent('oneopt:tray-open',{detail:panel}));}
+  function showQuick(trigger=quickToggle){if(!menu.hidden)toggleStart(false);announceOpen(quick);quickTrigger=trigger;quick.hidden=false;quickToggle.setAttribute('aria-expanded','true');sync();quick.querySelector('.ja-volume').focus({preventScroll:true});}
+  quickToggle.addEventListener('click',()=>quick.hidden?showQuick():closeQuick(true));
+  quick.querySelector('.jtray-dismiss').addEventListener('click',()=>closeQuick(true));
+  mic.querySelector('.jtray-dismiss').addEventListener('click',()=>closeMic(true));
+  document.addEventListener('oneopt:tray-open',e=>{if(e.detail!==quick)closeQuick();if(e.detail!==mic&&!mic.hidden)closeMic();});
+  document.addEventListener('pointerdown',e=>{if(!quick.hidden&&!quick.contains(e.target)&&!e.target.closest('#ja-quick-toggle,.ja-settings-link'))closeQuick();if(!mic.hidden&&!mic.contains(e.target)&&!e.target.closest('[data-ja-launch]'))closeMic();});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!mic.hidden||!quick.hidden){e.preventDefault();e.stopImmediatePropagation();if(!mic.hidden)closeMic(true);else closeQuick(true);}},true);
+  async function listenNow(){
+    if(activeRecognition)return;
+    heard.hidden=true;heard.textContent='';
+    if(!Recognition||!window.isSecureContext){micState('UNAVAILABLE','Speech recognition is unavailable in this browser. Try Chrome over HTTPS or use Command Terminal.');return;}
+    if(!navigator.mediaDevices?.getUserMedia){micState('UNAVAILABLE','Microphone access is unavailable. Use Chrome over localhost or HTTPS.');return;}
+    stopSpeech();
+    const a={rec:null,owner:mic,finish,timer:null};activeRecognition=a;
+    const current=()=>activeRecognition===a;
+    const arm=(ms,msg)=>{clearTimeout(a.timer);a.timer=setTimeout(()=>{if(current())cancelMic(msg);},ms);};
+    micState('REQUESTING','Checking microphone permission…');
+    arm(30000,'Microphone permission timed out. Try again.');
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});stream.getTracks().forEach(t=>t.stop());}
+    catch(err){if(current())cancelMic(({NotAllowedError:'Microphone permission denied. Check browser site settings.',NotFoundError:'No microphone found.',NotReadableError:'Microphone unavailable. Check your input device.'}[err?.name]||'Microphone check failed.')+' Use Command Terminal instead.');return;}
+    if(!current())return;if(!shown(mic)){cancelMic();return;}
+    let rec;try{rec=new Recognition();a.rec=rec;}catch{cancelMic('Speech service could not initialize. Try Chrome or Command Terminal.');return;}
+    rec.lang='en-US';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+    micState('CONNECTING','Microphone access passed. Connecting to speech recognition…');
+    arm(12000,'Speech service did not connect. Try Chrome or Command Terminal.');
+    rec.onstart=()=>{if(current())micState('CONNECTING','Speech service started. Waiting for microphone audio…');};
+    rec.onaudiostart=()=>{if(!current())return;micState('LISTENING','Listening… say a short command.');arm(15000,'No command detected. Try again.');};
+    rec.onspeechstart=()=>{if(current())micState('SPEECH DETECTED','Recognizing your command…');};
+    rec.onaudioend=()=>{if(current()){micState('PROCESSING','Processing your command…');arm(6000,'No recognition result. Try again.');}};
+    rec.onresult=e=>{if(!current())return;const phrase=e.results?.[e.resultIndex||0]?.[0]?.transcript;activeRecognition=null;clearTimeout(a.timer);try{rec.abort();}catch{}if(!phrase){finish('No command detected. Try again.');return;}const value=phrase.trim().slice(0,160);heard.textContent=value;heard.hidden=false;let answer;try{answer=route(value);}catch{answer='Unable to open that portfolio item.';}micState('COMPLETE',answer);tone('open');say(answer,mic);};
+    rec.onerror=e=>{if(!current())return;const msg={'not-allowed':'Speech recognition permission denied.','service-not-allowed':'Browser speech service unavailable.','audio-capture':'Speech recognition could not capture audio.','no-speech':'No speech detected.','network':'Browser speech service could not connect.','aborted':'Listening interrupted.','language-not-supported':'Speech recognition language unsupported.'}[e.error]||'Speech recognition failed.';cancelMic(msg+' Try Chrome or Command Terminal.');};
+    rec.onend=()=>{if(current()){activeRecognition=null;clearTimeout(a.timer);finish('Speech recognition ended without a command. Try again.');}};
+    try{rec.start();}catch{cancelMic('Speech recognition could not start. Try Chrome or Command Terminal.');}
   }
-  function launcher(compact){const b=document.createElement('button');b.type='button';b.className='fu-control ja-launch';b.dataset.jaLaunch='';b.title='Voice & Audio';b.setAttribute('aria-label','Open Voice and Audio');b.innerHTML=micIcon+(compact?'':'<span>Voice & Audio</span>');b.addEventListener('click',()=>{if(!menu.hidden)toggleStart(false);openAssistant();});return b;}
+  function openMic(trigger){if(!menu.hidden)toggleStart(false);if(!mic.hidden){closeMic(true);return;}announceOpen(mic);micTrigger=trigger;mic.hidden=false;setLaunchExpanded(true);listenNow();mic.querySelector('.jtray-dismiss').focus({preventScroll:true});}
+  retry.addEventListener('click',listenNow);stop.addEventListener('click',()=>cancelMic());
+  mic.querySelector('.ja-terminal').addEventListener('click',()=>{closeMic();desktop.querySelector('.fu-top [data-jc-launch]')?.click();});
+  const effect=quick.querySelector('.ja-effects'),speech=quick.querySelector('.ja-speech');effect.disabled=!Audio;speech.disabled=!canSpeak;
+  effect.addEventListener('change',()=>{prefs.effects=effect.checked;save();if(prefs.effects)unlock().then(ok=>{if(ok)tone('ready',true);});});
+  speech.addEventListener('change',()=>{prefs.speech=speech.checked;if(!prefs.speech)stopSpeech();save();});
+  quick.querySelector('.ja-volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);if(!prefs.volume)stopSpeech();save();});
+  quick.querySelector('.ja-test').addEventListener('click',()=>{if(!prefs.effects||!prefs.volume){quick.querySelector('.ja-save').textContent='Enable interface sounds and raise volume to test.';return;}unlock().then(ok=>{if(ok)tone('ready',true);else quick.querySelector('.ja-save').textContent='Audio is unavailable in this browser.';});});
+  quick.querySelector('.ja-silence').addEventListener('click',stopSpeech);
+  quick.querySelector('.ja-welcome').addEventListener('click',()=>{const status=quick.querySelector('.ja-save');if(!prefs.speech||!canSpeak||!prefs.volume){status.textContent='Enable spoken responses and raise volume to play the welcome.';return;}const message='Welcome to One.opt. Explore my projects, skills and experience.';status.textContent=message;say(message,quick);});
+  quick.querySelector('.ja-reset').addEventListener('click',()=>{stopSpeech();prefs={...defaults};save();});
+  function launcher(compact){const b=document.createElement('button');b.type='button';b.className='fu-control ja-launch';b.dataset.jaLaunch='';b.title='Voice command';b.setAttribute('aria-label','Start voice command');b.setAttribute('aria-controls',mic.id);b.setAttribute('aria-expanded','false');b.innerHTML=micIcon+(compact?'':'<span>Voice command</span>');b.addEventListener('click',e=>{if(e.isTrusted)openMic(b);});return b;}
   items.prepend(launcher(false));document.querySelector('.fu-pins')?.append(launcher(true));
   const top=desktop.querySelector('.fu-top');if(top)top.insertBefore(launcher(true),desktop.querySelector('.fu-open-settings'));
-  function reconcile(){if(activeRecognition&&!shown(activeRecognition.owner))cancelMic();if(currentSpeech&&!shown(currentSpeech.owner))stopSpeech();desktop.querySelectorAll('.fu-settings').forEach(panel=>{if(panel.querySelector('.ja-settings-link'))return;const f=document.createElement('fieldset');f.className='ja-settings-link';f.innerHTML='<legend>Voice & audio</legend><button type="button" class="fu-control">Open voice and audio settings</button>';f.querySelector('button').addEventListener('click',openAssistant);panel.insertBefore(f,panel.querySelector('footer'));});}
-  new MutationObserver(reconcile).observe(desktop,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelMic();stopSpeech();}});window.addEventListener('pagehide',()=>{startupPending=false;cancelMic();stopSpeech();});
+  function reconcile(){desktop.querySelectorAll('.fu-settings').forEach(panel=>{if(panel.querySelector('.ja-settings-link'))return;const f=document.createElement('fieldset');f.className='ja-settings-link';f.innerHTML='<legend>Quick Settings</legend><button type="button" class="fu-control">Open Quick Settings</button><p class="jtray-note">Audio, motion and advanced HUD controls.</p>';f.querySelector('button').addEventListener('click',e=>showQuick(e.currentTarget));panel.insertBefore(f,panel.querySelector('footer'));});}
+  new MutationObserver(reconcile).observe(desktop,{subtree:true,childList:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){closeMic();closeQuick();stopSpeech();}});window.addEventListener('pagehide',()=>{startupPending=false;closeMic();stopSpeech();});
+  sync();reconcile();
 })();
