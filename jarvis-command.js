@@ -83,44 +83,69 @@
         player = new window.Audio('jarvis-startup.mp3#t=0,10');
         player.preload = 'auto';
         player.volume = prefs.volume/100;
-        const playButton = document.createElement('button');
-        playButton.type = 'button';
-        playButton.className = 'fu-control ja-intro-sound';
-        playButton.textContent = 'Play intro sound';
-        playButton.hidden = true;
-        dialog.querySelector('.jc-skip').before(playButton);
+        // V2.8.3 Automatic startup audio
+        let audioUnavailable = false;
+
+        function audioFailed() {
+            if (closed || audioUnavailable) return;
+            audioUnavailable = true;
+            silentFallback(
+                'Startup audio unavailable. Continuing silently.'
+            );
+        }
+
         function attemptPlay() {
-            if (closed || attempting || mediaStarted) return;
+            if (closed || attempting || mediaStarted ||
+                audioUnavailable || !dialog.open) return;
+
             attempting = true;
+
             player.play().then(() => {
                 attempting = false;
-                if (closed || !dialog.open) { player.pause(); return; }
+
+                if (closed || !dialog.open) {
+                    player.pause();
+                    return;
+                }
+
                 mediaStarted = true;
-                playButton.hidden = true;
                 status.textContent = 'Initializing workspace...';
                 armWatchdog(15000);
-            }).catch(() => {
+
+            }).catch(error => {
                 attempting = false;
+
                 if (closed || !dialog.open) return;
-                if (player.error) {
-                    playButton.hidden = true;
-                    silentFallback('Startup audio unavailable. Continuing silently.');
+
+                if (player.error ||
+                    error.name === 'NotSupportedError') {
+                    audioFailed();
                 } else {
-                    playButton.hidden = false;
-                    silentFallback('Select Play intro sound or continue silently.');
+                    status.textContent =
+                        'Tap anywhere to enable startup audio.';
                 }
             });
         }
+
         player.addEventListener('timeupdate', () => {
-            if (mediaStarted && player.currentTime >= bootSeconds) finish();
+            if (mediaStarted &&
+                player.currentTime >= bootSeconds) {
+                finish();
+            }
         });
-        player.addEventListener('ended', () => { if (mediaStarted) finish(); });
-        player.addEventListener('error', () => {
-            if (closed) return;
-            playButton.hidden = true;
-            silentFallback('Startup audio unavailable. Continuing silently.');
+
+        player.addEventListener('ended', () => {
+            if (mediaStarted) finish();
         });
-        playButton.addEventListener('click', attemptPlay);
+
+        player.addEventListener('error', audioFailed);
+
+        dialog.addEventListener('click', event => {
+            if (!event.isTrusted ||
+                event.target.closest('.jc-skip')) return;
+
+            attemptPlay();
+        });
         attemptPlay();
     }
     armWatchdog(10000);
