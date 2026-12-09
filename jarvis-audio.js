@@ -10,7 +10,12 @@
   let prefs = {...defaults};
   try { const p=JSON.parse(localStorage.getItem(key)); if(p && typeof p==='object') prefs={effects:p.effects!==false,speech:p.speech===true,volume:Number.isFinite(p.volume)?Math.max(0,Math.min(100,p.volume)):35}; } catch {}
   const Audio = window.AudioContext || window.webkitAudioContext;
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const NativeRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const LocalRecognition = window.OneOptLocalRecognition;
+  const isOpera = /OPR\/|Opera/i.test(navigator.userAgent);
+  const Recognition = (isOpera && LocalRecognition)
+      ? LocalRecognition
+      : (NativeRecognition || LocalRecognition);
   const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let audio, lastTone=0, currentSpeech=null, activeRecognition=null;
   const shown = el => !!el?.isConnected && !el.closest('[hidden], .win.min') && !document.hidden;
@@ -187,18 +192,18 @@
     try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});stream.getTracks().forEach(t=>t.stop());}
     catch(err){if(current())cancelMic(({NotAllowedError:'Microphone permission denied. Check browser site settings.',NotFoundError:'No microphone found.',NotReadableError:'Microphone unavailable. Check your input device.'}[err?.name]||'Microphone check failed.')+' Use Command Terminal instead.');return;}
     if(!current())return;if(!shown(mic)){cancelMic();return;}
-    let rec;try{rec=new Recognition();a.rec=rec;}catch{cancelMic('Speech service could not initialize. Try Chrome or Command Terminal.');return;}
+    let rec;try{rec=new Recognition();a.rec=rec;}catch{cancelMic('Speech service could not initialize. Try listening again or use Command Terminal.');return;}
     rec.lang='en-US';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
     micState('CONNECTING','Microphone access passed. Connecting to speech recognition…');
-    arm(12000,'Speech service did not connect. Try Chrome or Command Terminal.');
-    rec.onstart=()=>{if(current())micState('CONNECTING','Speech service started. Waiting for microphone audio…');};
+    arm(Recognition === LocalRecognition ? 150000 : 12000,'Speech service did not connect. Try listening again or use Command Terminal.');
+    rec.onstart=()=>{if(current())micState('CONNECTING','Speech engine initializing. Waiting for microphone audio…');};
     rec.onaudiostart=()=>{if(!current())return;micState('LISTENING','Listening… say a short command.');arm(15000,'No command detected. Try again.');};
     rec.onspeechstart=()=>{if(current())micState('SPEECH DETECTED','Recognizing your command…');};
     rec.onaudioend=()=>{if(current()){micState('PROCESSING','Processing your command…');arm(6000,'No recognition result. Try again.');}};
     rec.onresult=e=>{if(!current())return;const phrase=e.results?.[e.resultIndex||0]?.[0]?.transcript;activeRecognition=null;clearTimeout(a.timer);try{rec.abort();}catch{}if(!phrase){finish('No command detected. Try again.');return;}const value=phrase.trim().slice(0,160);heard.textContent=value;heard.hidden=false;let answer;try{answer=route(value);}catch{answer='Unable to open that portfolio item.';}micState('COMPLETE',answer);tone('open');say(answer,mic);};
-    rec.onerror=e=>{if(!current())return;const msg={'not-allowed':'Speech recognition permission denied.','service-not-allowed':'Browser speech service unavailable.','audio-capture':'Speech recognition could not capture audio.','no-speech':'No speech detected.','network':'Browser speech service could not connect.','aborted':'Listening interrupted.','language-not-supported':'Speech recognition language unsupported.'}[e.error]||'Speech recognition failed.';cancelMic(msg+' Try Chrome or Command Terminal.');};
+    rec.onerror=e=>{if(!current())return;const msg={'not-allowed':'Speech recognition permission denied.','service-not-allowed':'Browser speech service unavailable.','audio-capture':'Speech recognition could not capture audio.','no-speech':'No speech detected.','local-engine':'Local voice engine failed to load. Check the voice model files.','network':'Browser speech service could not connect.','aborted':'Listening interrupted.','language-not-supported':'Speech recognition language unsupported.'}[e.error]||'Speech recognition failed.';cancelMic(msg+' Try listening again or use Command Terminal.');};
     rec.onend=()=>{if(current()){activeRecognition=null;clearTimeout(a.timer);finish('Speech recognition ended without a command. Try again.');}};
-    try{rec.start();}catch{cancelMic('Speech recognition could not start. Try Chrome or Command Terminal.');}
+    try{rec.start();}catch{cancelMic('Speech recognition could not start. Try listening again or use Command Terminal.');}
   }
   function openMic(trigger){if(!menu.hidden)toggleStart(false);if(!mic.hidden){closeMic(true);return;}announceOpen(mic);micTrigger=trigger;mic.hidden=false;setLaunchExpanded(true);listenNow();mic.querySelector('.jtray-dismiss').focus({preventScroll:true});}
   retry.addEventListener('click',listenNow);stop.addEventListener('click',()=>cancelMic());
