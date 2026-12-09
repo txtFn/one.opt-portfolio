@@ -23,16 +23,108 @@
     const previous = document.activeElement;
     const timers = [];
     boot = dialog;
-    const finish = () => { if (dialog.open) dialog.close(); };
-    const cleanup = () => { timers.forEach(clearTimeout); dialog.remove(); boot = null; if (previous && previous.isConnected && previous !== document.body) previous.focus({preventScroll:true}); };
+    // V2.7.4 media boot
+    let player = null, frame = 0, watchdog = 0, closed = false;
+    function stopBootAudio() {
+        if (closed) return;
+        closed = true;
+        cancelAnimationFrame(frame);
+        clearTimeout(watchdog);
+        if (player) {
+            player.pause();
+            player.removeAttribute('src');
+            player.load();
+        }
+    }
+    const finish = () => { stopBootAudio(); if (dialog.open) dialog.close(); };
+    const cleanup = () => { stopBootAudio(); timers.forEach(clearTimeout); dialog.remove(); boot = null; if (previous && previous.isConnected && previous !== document.body) previous.focus({preventScroll:true}); };
     dialog.addEventListener('close', cleanup, {once:true});
     dialog.addEventListener('cancel', e => { e.preventDefault(); finish(); });
     dialog.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } });
     dialog.querySelector('.jc-skip').addEventListener('click', finish);
     try { dialog.showModal(); } catch { cleanup(); return false; }
     dialog.querySelector('.jc-skip').focus({preventScroll:true});
-    timers.push(setTimeout(() => {dialog.querySelector('.jc-boot-status').textContent = 'Desktop ready. Explore the portfolio.';}, 850));
-    timers.push(setTimeout(finish, 1850));
+    const bootSeconds = 10;
+    const status = dialog.querySelector('.jc-boot-status');
+    const bar = dialog.querySelector('.jc-progress span');
+    bar.style.animation = 'none';
+    bar.style.transform = 'scaleX(0)';
+    let started = performance.now(), mediaStarted = false, attempting = false;
+    let prefs = {effects:true, volume:35};
+    try {
+        const saved = JSON.parse(localStorage.getItem('oneopt.jarvis.audio.v1'));
+        if (saved && typeof saved === 'object') {
+            prefs.effects = saved.effects !== false;
+            if (Number.isFinite(saved.volume)) prefs.volume = Math.max(0, Math.min(100,saved.volume));
+        }
+    } catch {}
+    function update() {
+        if (closed || !dialog.open) return;
+        const elapsed = mediaStarted ? player.currentTime : (performance.now()-started)/1000;
+        const fraction = Math.min(1, Math.max(0, elapsed/bootSeconds));
+        bar.style.transform = `scaleX(${fraction})`;
+        if (fraction >= 1) { finish(); return; }
+        if (fraction >= .85) status.textContent = 'Desktop ready. Explore the portfolio.';
+        frame = requestAnimationFrame(update);
+    }
+    function armWatchdog(ms) {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(finish, ms);
+    }
+    function silentFallback(message) {
+        if (closed || !dialog.open) return;
+        mediaStarted = false;
+        if (player) player.pause();
+        status.textContent = message;
+        started = performance.now();
+        armWatchdog(10000);
+    }
+    if (prefs.effects && prefs.volume > 0) {
+        player = new window.Audio('jarvis-startup.mp3#t=0,10');
+        player.preload = 'auto';
+        player.volume = prefs.volume/100;
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'fu-control ja-intro-sound';
+        playButton.textContent = 'Play intro sound';
+        playButton.hidden = true;
+        dialog.querySelector('.jc-skip').before(playButton);
+        function attemptPlay() {
+            if (closed || attempting || mediaStarted) return;
+            attempting = true;
+            player.play().then(() => {
+                attempting = false;
+                if (closed || !dialog.open) { player.pause(); return; }
+                mediaStarted = true;
+                playButton.hidden = true;
+                status.textContent = 'Initializing workspace...';
+                armWatchdog(15000);
+            }).catch(() => {
+                attempting = false;
+                if (closed || !dialog.open) return;
+                if (player.error) {
+                    playButton.hidden = true;
+                    silentFallback('Startup audio unavailable. Continuing silently.');
+                } else {
+                    playButton.hidden = false;
+                    silentFallback('Select Play intro sound or continue silently.');
+                }
+            });
+        }
+        player.addEventListener('timeupdate', () => {
+            if (mediaStarted && player.currentTime >= bootSeconds) finish();
+        });
+        player.addEventListener('ended', () => { if (mediaStarted) finish(); });
+        player.addEventListener('error', () => {
+            if (closed) return;
+            playButton.hidden = true;
+            silentFallback('Startup audio unavailable. Continuing silently.');
+        });
+        playButton.addEventListener('click', attemptPlay);
+        attemptPlay();
+    }
+    armWatchdog(10000);
+    frame = requestAnimationFrame(update);
     return true;
   }
   function autoBoot() {

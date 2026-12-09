@@ -24,13 +24,79 @@
   function tone(kind='click',force=false){
     if(!prefs.effects||!Audio||!audio||audio.state!=='running'||prefs.volume===0||document.hidden||activeRecognition)return false;
     const now=performance.now();if(!force&&now-lastTone<100)return false;lastTone=now;
+    // V2.7.3 Arc Reactor Audio
+    if (kind === 'boot') {
+        try {
+            const start = audio.currentTime;
+            const vol = prefs.volume / 100;
+
+            function synth(offset, duration, from,
+                           to, type, amplitude) {
+                const t = start + offset;
+                const o = audio.createOscillator();
+                const g = audio.createGain();
+
+                o.type = type;
+                o.frequency.setValueAtTime(from, t);
+                o.frequency.exponentialRampToValueAtTime(
+                    to, t + duration
+                );
+
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(
+                    Math.max(0.0002, amplitude * vol),
+                    t + Math.min(0.035, duration * 0.2)
+                );
+                g.gain.exponentialRampToValueAtTime(
+                    0.0001, t + duration
+                );
+
+                o.connect(g);
+                g.connect(audio.destination);
+
+                o.start(t);
+                o.stop(t + duration + 0.005);
+
+                o.onended = () => {
+                    o.disconnect();
+                    g.disconnect();
+                };
+            }
+
+            // Reactor ignition
+            synth(0.00, 0.85, 42, 135, 'triangle', 0.14);
+            synth(0.06, 0.72, 84, 270, 'sine', 0.08);
+
+            // Mechanical locking and assembly
+            [0.25, 0.48, 0.73].forEach(t => {
+                synth(t, 0.08, 320, 70, 'triangle', 0.12);
+                synth(t, 0.06, 1800, 450, 'triangle', 0.05);
+                synth(t, 0.045, 2700, 900, 'square', 0.012);
+            });
+
+            // Electronic servo and HUD scan
+            synth(0.45, 0.55, 160, 780, 'triangle', 0.045);
+            synth(0.75, 0.50, 420, 1800, 'sine', 0.065);
+            synth(0.95, 0.28, 1200, 480, 'sine', 0.035);
+
+            // System online confirmation
+            synth(1.20, 0.22, 440, 440, 'sine', 0.09);
+            synth(1.34, 0.22, 660, 660, 'sine', 0.07);
+            synth(1.48, 0.27, 880, 880, 'sine', 0.08);
+            synth(1.48, 0.27, 1320, 1320, 'sine', 0.025);
+
+            return true;
+        } catch {
+            return false;
+        }
+    }
     const notes={click:[520],open:[440,660],close:[620,390],ready:[330,495,660],boot:[261.63,392,523.25,659.25],error:[220,180]}[kind]||[520];
     try{notes.forEach((hz,i)=>{const boot=kind==='boot',duration=boot ? .26 : .11,t=audio.currentTime+i*(boot ? .13 : .07),o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,(boot ? .045 : .055)*prefs.volume/100),t+(boot ? .035 : .012));g.gain.exponentialRampToValueAtTime(.0001,t+duration-.015);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+duration);o.onended=()=>{o.disconnect();g.disconnect();};});return true;}catch{return false;}
   }
   // The command module creates the first-visit welcome before this script loads.
   // If autoplay is denied, defer its chime until the first suitable trusted gesture.
   const intro = document.querySelector('.jc-boot[open]');
-  let startupPending = !!intro && prefs.effects && prefs.volume>0;
+  let startupPending = false; // V2.7.4: command module owns startup media.
   function startup(){
     if(!startupPending)return false;
     if(tone('boot',true)){startupPending=false;intro?.querySelector('.ja-intro-sound')?.remove();return true;}

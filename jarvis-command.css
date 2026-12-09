@@ -22,3 +22,81 @@
 @media(prefers-reduced-motion:reduce){.jc-reactor *,.jc-progress span{animation:none!important}}
 @media(max-width:760px){.jc-output{padding:12px}.jc-terminal-head{padding:8px 12px}.jc-form{gap:6px}.jc-form label{font-size:10px}.jc-quick{gap:4px}.jc-hint{font-size:10px}.fu-top .jc-launch{width:36px;height:36px}.jc-boot-panel{gap:8px}}
 @media(max-height:420px){.jc-reactor{width:62px}.jc-boot-panel{gap:6px;padding:12px}.jc-terminal-head,.jc-hint{display:none}.jc-quick{padding:4px 8px}}
+
+/* V2.7.2 Full-screen cinematic boot */
+
+.jc-boot {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    background: var(--bg);
+    overflow: auto;
+}
+
+.jc-boot::backdrop {
+    background: var(--bg);
+}
+
+.jc-boot-panel {
+    min-height: 100%;
+    box-sizing: border-box;
+    align-content: center;
+    justify-items: center;
+    gap: clamp(10px, 2vh, 22px);
+    background:
+        radial-gradient(
+            ellipse at center,
+            var(--hud-haze),
+            transparent 65%
+        ),
+        var(--bg);
+}
+
+.jc-boot .jc-reactor {
+    width: clamp(100px, 32vh, 280px);
+    max-width: 65vw;
+}
+
+.jc-boot h2 {
+    font-size: clamp(22px, 4vw, 38px);
+}
+
+.jc-boot .jc-progress {
+    width: min(440px, 75vw);
+    max-width: none;
+}
+
+@media (max-height: 500px) {
+    .jc-boot-panel {
+        gap: 6px;
+        padding: 12px;
+    }
+
+    .jc-boot .jc-reactor {
+        width: clamp(60px, 24vh, 120px);
+    }
+
+    .jc-boot h2 {
+        font-size: 20px;
+    }
+}
+
+
+/* V2.7.4 media boot layout */
+.jc-boot { position:fixed; inset:0; margin:0; width:100%; height:100vh; height:100dvh; max-width:none; max-height:none; box-sizing:border-box; border:0; border-radius:0; padding:0; box-shadow:none; overflow:auto; background:var(--bg); }
+.jc-boot::backdrop { background:var(--bg); }
+.jc-boot-panel { min-height:100%; box-sizing:border-box; align-content:center; justify-items:center; }
+.jc-boot .jc-reactor { width:clamp(100px,32vh,280px); max-width:65vw; }
+.jc-boot .jc-progress { width:min(440px,75vw); max-width:none; }
+.jc-boot .ja-intro-sound[hidden] { display:none !important; }
+@media(max-height:500px) { .jc-boot-panel {gap:6px;padding:12px;} .jc-boot .jc-reactor {width:clamp(60px,24vh,120px);} }
