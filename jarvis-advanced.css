@@ -100,3 +100,209 @@
 #ja-quick-panel .jx-effective{margin:0;font-size:11px}
 #ja-quick-panel .jx-reset{justify-self:start}
 @media(max-width:760px){#ja-quick-panel{width:min(388px,calc(100vw - 14px))}.jx-quick-tiles label{min-height:44px}}
+
+
+/* V2.8.2 Floating Cinematic Introduction */
+
+#desktop > .hero {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none !important;
+    padding: 12px 0;
+}
+
+/* Remove the old window header and corner frame */
+
+#desktop > .hero::before,
+#desktop > .hero::after {
+    content: none;
+    display: none;
+}
+
+/* Professional profile label */
+
+#desktop > .hero > small {
+    color: var(--hud-ice);
+    font-size: 11px;
+    letter-spacing: .20em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+}
+
+/* Floating cinematic headline */
+
+#desktop > .hero > h1 {
+    font-size: clamp(34px, 4.8vw, 76px);
+    line-height: 1.04;
+    letter-spacing: -.045em;
+    color: var(--text);
+    text-shadow:
+        0 2px 14px var(--bg),
+        0 0 var(--jx-glow-large, 18px) var(--hud-haze);
+}
+
+/* Animated headline underline */
+
+#desktop > .hero > h1::after {
+    content: "";
+    display: block;
+    width: 74px;
+    height: 2px;
+    margin-top: 16px;
+    margin-bottom: 14px;
+    background: var(--light);
+    box-shadow: 0 0 10px var(--hud-haze);
+    transform-origin: left;
+    animation: jx-profile-line .8s ease both;
+}
+
+@keyframes jx-profile-line {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+/* Transparent description */
+
+#desktop > .hero > p {
+    border: none;
+    padding-left: 0;
+    max-width: 53ch;
+    color: var(--muted);
+    line-height: 1.65;
+    text-shadow: 0 1px 6px var(--bg);
+}
+
+/* Text-based action buttons */
+
+#desktop > .hero > .btn,
+#desktop > .hero > .btn.ghost {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none !important;
+    padding: 10px 0;
+    margin-top: 16px;
+    margin-right: 24px;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+}
+
+#desktop > .hero > #openhome {
+    color: var(--light);
+}
+
+#desktop > .hero > #openhome::after {
+    content: "\2192";
+    transition: transform .2s ease;
+}
+
+#desktop > .hero > a.btn::after {
+    content: "\2193";
+    transition: transform .2s ease;
+}
+
+#desktop > .hero > .btn::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(.3);
+    transform-origin: left;
+    transition: transform .25s ease;
+}
+
+#desktop > .hero > .btn:hover::before,
+#desktop > .hero > .btn:focus-visible::before {
+    transform: scaleX(1);
+}
+
+#desktop > .hero > .btn:hover::after {
+    transform: translateX(4px);
+}
+
+#desktop > .hero > a.btn:hover::after {
+    transform: translateY(3px);
+}
+
+#desktop > .hero > .btn:focus-visible {
+    outline: 2px solid var(--light);
+    outline-offset: 4px;
+}
+
+/* Mobile layout */
+
+@media (max-width: 760px) {
+    #desktop > .hero {
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        padding: 8px 0;
+    }
+
+    #desktop > .hero > h1 {
+        font-size: clamp(28px, 8.5vw, 52px);
+    }
+
+    #desktop > .hero > p {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    #desktop > .hero > .btn {
+        margin-right: 16px;
+        margin-top: 8px;
+        font-size: 11px;
+    }
+}
+
+@media (max-height: 580px) {
+    #desktop > .hero {
+        bottom: 8px;
+        padding: 0;
+    }
+
+    #desktop > .hero > h1 {
+        font-size: clamp(22px, 5vw, 40px);
+    }
+
+    #desktop > .hero > h1::after {
+        margin-block: 6px;
+    }
+
+    #desktop > .hero > .btn {
+        margin-top: 2px;
+    }
+}
+
+/* Respect motion and performance preferences */
+
+:root[data-fu-motion="off"] #desktop > .hero *,
+:root[data-fu-motion="off"] #desktop > .hero *::after,
+:root[data-fu-motion="off"] #desktop > .hero *::before {
+    animation: none !important;
+    transition: none !important;
+}
+
+:root[data-jx-effects="low"] #desktop > .hero h1,
+:root[data-jx-effects="low"] #desktop > .hero p {
+    text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #desktop > .hero *,
+    #desktop > .hero *::before,
+    #desktop > .hero *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
